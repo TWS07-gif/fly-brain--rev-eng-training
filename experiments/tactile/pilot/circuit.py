@@ -7,7 +7,7 @@ from run_pytorch import TorchModel, MODEL_PARAMS, DT
 import torch
 torch.set_num_threads(2)
 def graph():
-    nb=json.loads(Path('upstream/code/paper-phil-drosophila/figures.ipynb').read_text())
+    nb=json.loads(Path('upstream/code/paper-phil-drosophila/figures.ipynb').read_text(encoding='utf-8'))
     src='\n'.join(''.join(c['source']) for c in nb['cells'])
     ids=set(sum([ast.literal_eval(re.search('neu_JON_'+g+r'\s*=\s*(\[[^\]]+\])',src)[1]) for g in ['CE','F','D_m']],[]))
     table=pq.read_table('upstream/data/2025_Connectivity_783.parquet',columns=['Presynaptic_ID','Postsynaptic_ID','Excitatory x Connectivity'])
