@@ -1,0 +1,51 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Slip lab · Trial replay</title>
+<style>
+*{box-sizing:border-box}body{background:#10171f;color:#ecf3fa;font:15px system-ui;margin:4vh auto;padding:0 18px;max-width:1040px}h1{font-size:35px;letter-spacing:-1.3px;margin:7px 0}p,small{color:#afbecd;line-height:1.55}b{color:#6fdfd0}section,header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}article{padding:18px;background:#192430;border-radius:14px;flex:1;min-width:270px}button,select{background:#263848;border:1px solid #405467;border-radius:7px;color:inherit;font:inherit;padding:9px;max-width:100%;cursor:pointer}input{flex:1;accent-color:#68dfcd}section{margin:14px 0}canvas{width:100%;display:block}#clock{width:62px}#status{color:#ffbf74}#bars div{margin:14px 0}i{display:block;background:#6fdfd0;height:6px;margin-top:6px;border-radius:4px}em{float:right;font-style:normal}#go{background:#70dfd0;color:#102028;width:88px;font-weight:bold}small{display:block}h3{margin:0 0 8px}
+</style>
+<header><b>FLY / SLIP &nbsp; · &nbsp; EXPERIMENT 01</b><small>Recorded test set &nbsp; / &nbsp; 1,152 trials</small></header>
+<h1>Will the grip slip?</h1>
+<p>Eight force samples up to 35 ms. Four models predict whether all four contacts will slide by 60 ms.</p>
+<section><select id="filter" aria-label="Trial group"></select><button id="prev">←</button><button id="next">→</button><span id="num"></span></section>
+<section><button id="go">Play</button><input type=range id="time" aria-label="Time in milliseconds" min=0 max=60 step=5 value=35><b id="clock"></b><span id="status"></span></section>
+<section style="align-items:stretch"><article><h3>Inside the gripper</h3><canvas id="grip" width=800 height=396></canvas><small id="physics"></small><small>Contact colours show true shear as a fraction of the friction limit. Orange means sliding. Motion exaggerated.</small></article>
+<article><h3>Predicted slip score</h3><small>Mean of five training seeds · threshold 50%</small><div id="bars"></div><b id="truth"></b></article></section>
+<section style="align-items:stretch"><article><h3>Measured shear · N</h3><canvas id="plot" width=800 height=320></canvas><small>Four noisy shear channels. The models also received normal forces. The shaded interval is the forecast.</small></article>
+<article><h3>Fly activity · 96 neurons</h3><canvas id="raster" width=800 height=320></canvas><small>Each column shows spike counts in one 5 ms simulation bin driven by the indicated sample. Brighter cells mean more spikes.</small></article></section>
+<p>Replay of a prescribed pull. No model changes the grip. Group filters require all five seeds to agree for each of the two named models. Predictions appear only at 35 ms. The 40 ms of neural processing is indexed by input sample, without modelling real-time delay.</p>
+<script>
+const data=DATA_HERE;
+const el=id=>document.getElementById(id),f=el('filter'),t=el('time'),colors=['#75e4d5','#8ab5ff','#ef9fcb','#f9d478'];
+const correct=(d,m,right)=>d.a[m].every(x=>((x>=.5)==d.y)==right);
+let groups=[data.map((_,i)=>i),...[1,0].map(m=>data.flatMap((d,i)=>correct(d,m,true)&&correct(d,1-m,false)?[i]:[]))];
+['All trials','Hybrid right · Transformer wrong','Transformer right · Hybrid wrong'].forEach((s,i)=>f.add(new Option(s+' ('+groups[i].length+')',i)));
+let pos=0,timer;
+function ctx(id){let c=el(id).getContext('2d');c.clearRect(0,0,800,400);c.font='24px system-ui';return c}
+function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function label(c,x,y,s,col='#c1cedb'){c.fillStyle=col;c.fillText(s,x,y)}
+function draw(){
+let list=groups[+f.value],i=list[pos],d=data[i],j=t.value/5,u=Math.min(j,7),r=d.r[j],count=r.filter(x=>x==1000).length;
+el('num').textContent='Trial '+(i+1)+'   ·   '+(pos+1)+' of '+list.length;
+el('clock').textContent=t.value+' ms';el('status').textContent=count+' / 4 sliding';
+el('physics').textContent='Friction '+d.mu+' · stiffness '+d.k+' N/mm · pull '+d.d[j].toFixed(2)+' mm';
+let c=ctx('grip'),y=24+145*(d.d[j]-d.d[0]);
+rect(c,299,y,202,242,'#415467');label(c,384,y+135,'↓','#fff');
+for(let k=0;k<4;k++){
+let left=k%2==0,x=left?253:501,h=k<2?88:206;
+rect(c,left?188:547,65,65,252,'#738398');rect(c,x,h,46,85,r[k]==1000?'#ffa557':'#37868a');
+rect(c,x,h+85-85*r[k]/1000,46,85*r[k]/1000,r[k]==1000?'#ffa557':colors[k]);
+label(c,left?40:632,h+50,'P'+(k+1)+'  '+Math.floor(r[k]/10)+'%',colors[k])}
+el('bars').innerHTML=d.a.map((a,k)=>{let v=a.reduce((a,b)=>a+b)/5;return '<div><em>'+(j<7?'—':(v*100).toFixed(1)+'%')+'</em>'+['Transformer','Fly hybrid','MLP','Fly spikes'][k]+'<i style="width:'+(j<7?0:v*100)+'%"></i></div>'}).join('');
+el('truth').textContent=j<7?'Collecting observations':j<12?'Forecast issued at 35 ms':d.y?'Outcome · full slip':'Outcome · no full slip';
+c=ctx('plot');rect(c,480,10,280,250,'#283849');
+for(let v=0;v<=2;v++){label(c,8,258-v*110,v);rect(c,60,250-v*110,700,1,'#52667a')}
+for(let k=0;k<4;k++){c.strokeStyle=colors[k];c.lineWidth=4;c.beginPath();for(let l=0;l<=u;l++){let x=60+l*60,y=250-110*d.x[l][4+k];c.lineTo(x,y);rect(c,x-4,y-4,8,8,colors[k])}c.stroke()}
+rect(c,60+j*(j<=7?60:0)+(j>7?420+(j-7)*56:0),10,2,250,'white');
+label(c,52,302,'0');label(c,460,302,'35');label(c,702,302,'60 ms');
+c=ctx('raster');label(c,2,90,'Sensory');label(c,2,233,'Downstream');
+for(let l=0;l<8;l++){c.globalAlpha=1;label(c,187+l*77,310,l*5);for(let k=0;k<96;k++){let n=l<=u?d.s[l][k]:0;c.globalAlpha=n?Math.min(1,.28+.2*n):.08;rect(c,176+l*77,4+k*2.7+(k>=64?9:0),71,2.4,k<64?colors[0]:colors[3])}}c.globalAlpha=1
+}
+function stop(){clearInterval(timer);timer=null;el('go').textContent='Play'}
+function change(dir){stop();let n=groups[+f.value].length;pos=(pos+dir+n)%n;t.value=35;draw()}
+f.onchange=()=>{pos=0;change(0)};el('prev').onclick=()=>change(-1);el('next').onclick=()=>change(1);t.oninput=()=>{stop();draw()};
+el('go').onclick=()=>{if(timer){stop();el('go').textContent='Resume';return}if(el('go').textContent!='Resume')t.value=0;draw();el('go').textContent='Pause';timer=setInterval(()=>{t.value=+t.value+5;draw();if(t.value==60)stop()},330)};draw()
+</script>
