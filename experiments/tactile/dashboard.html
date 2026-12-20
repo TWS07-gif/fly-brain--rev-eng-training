@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Grip study | Learning curves</title>
+<style>body{font:16px system-ui;background:#101b28;color:#eaf3fa;margin:4% auto;max-width:940px;padding:0 16px}p,text{color:#bdcede;fill:#bdcede}p{line-height:1.5}select{padding:8px;border-radius:6px;font:inherit}svg{width:100%}table{width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:8px;border-bottom:1px solid #354556}td:first-child,th:first-child{text-align:left}label{display:inline-block;margin:6px}b{color:#6bdfc0}div{overflow:auto}</style>
+<b>TACTILE STUDY &nbsp; / &nbsp; 02</b><h1>How much training data helps?</h1>
+<p id="info"></p><select id="metric" aria-label="Metric"><option value="macro">Mean AUROC across conditions</option><option value="pooled">Pooled AUROC</option><option value="accuracy">Accuracy</option></select>
+<div id="legend"></div><svg viewBox="0 0 820 315" id="plot"></svg>
+<p>Training examples on a logarithmic scale. Hover over a point for its mean. AUROC of 0.5 indicates chance ranking. Accuracy uses a 0.5 decision threshold.</p>
+<h2>Paired comparison</h2><p>Each difference is bio_train minus bio_random on the same subset and seed. A positive value favours fly initialisation. Wins count seeds with a positive difference.</p>
+<div><table><thead><tr><th>Examples</th><th>Fly AUROC¹</th><th>Random AUROC¹</th><th>Difference</th><th>Wins</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p>¹ Equal weight per condition. All seeds share one test set. Check the shuffled graph and conventional models before attributing a gain to the biological wiring. Synthetic trials only.</p>
+<script>
+const rows=STUDY_ROWS, unique=k=>[...new Set(rows.map(r=>r[k]))], names=unique('model'),sizes=unique('size'),get=id=>document.getElementById(id);
+const colors=['#e0b579','#65f5bd','#ff83a8','#bda3ff','#65b5ff','#fff391','#ff835b'];
+get('info').textContent=rows[0].seeds+' seed(s) · '+sizes.length+' training sizes · 6 test conditions';
+names.forEach((m,i)=>get('legend').innerHTML+='<label style="color:'+colors[i]+'"><input type=checkbox checked>'+m+'</label>');
+function draw(){
+let k=get('metric').value,visible=names.filter((m,i)=>document.querySelectorAll('input')[i].checked);
+let lo=Math.min(.5,...rows.map(r=>Math.floor(r[k]*10)/10)),x=n=>sizes.length===1?420:65+690*Math.log(n/sizes[0])/Math.log(sizes.at(-1)/sizes[0]),y=v=>20+245*(1-v)/(1-lo),s='';
+for(let v=1;v>=lo-.001;v-=.1)s+='<text x="12" y="'+(y(v)+5)+'">'+v.toFixed(1)+'</text><path stroke="#37475b" d="M60 '+y(v)+'h710"/>';
+for(let n of sizes)s+='<text text-anchor="middle" x="'+x(n)+'" y="298">'+n+'</text>';
+for(let m of visible){let a=rows.filter(r=>r.model===m),c=colors[names.indexOf(m)];s+='<polyline fill="none" stroke-width="3" stroke="'+c+'" points="'+a.map(r=>x(r.size)+','+y(r[k])).join(' ')+'"/>';for(let r of a)s+='<circle r="5" fill="'+c+'" cx="'+x(r.size)+'" cy="'+y(r[k])+'"><title>'+m+' · '+r.size+' · '+r[k].toFixed(4)+'</title></circle>'}
+get('plot').innerHTML=s}
+document.onchange=draw;draw();
+for(let r of rows.filter(r=>r.model==='bio_train')) get('pairs').innerHTML+='<tr>'+[r.size,r.macro.toFixed(4),(r.macro-r.delta).toFixed(4),r.delta.toFixed(4),r.wins+'/'+r.seeds].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+</script>
