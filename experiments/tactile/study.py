@@ -20,7 +20,11 @@ class Circuit(nn.Module):
         # The graph contains signed synapse counts, not measured strengths.
         w = w / w.abs().sum(dim=1, keepdim=True).clamp_min(1)
         if mode == 'bio_random':
-            w = torch.randn_like(w) * self.mask / self.mask.sum(dim=1, keepdim=True).clamp_min(1).sqrt()
+            w = torch.randn(w.shape, generator=torch.Generator().manual_seed(seed + 7200)) * self.mask
+            # Match the L2 norm of each biological row without changing the other layers' RNG.
+            target = torch.tensor(graph, dtype=w.dtype)
+            target /= target.abs().sum(1, keepdim=True).clamp_min(1)
+            w *= target.norm(dim=1, keepdim=True) / w.norm(dim=1, keepdim=True).clamp_min(1e-9)
         self.weight = nn.Parameter(w, requires_grad=mode != 'bio_frozen')
         self.input = nn.Linear(8, 64)
         self.head = nn.Linear(96, 1)
@@ -80,7 +84,10 @@ def main():
     x, y = [torch.tensor(np.concatenate(v), dtype=torch.float32, device=device) for v in zip(*parts)]
     x, y = x[:2976], y[:2976]
     rows = []
-    print('Device:', device, flush=True)
+    name = torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU"
+    print("Device", device, name, flush=True)
+    if len(set(args.sizes)) != len(args.sizes):
+        p.error("Use distinct sizes")
     for seed in range(args.seeds):
         indices = np.random.default_rng(seed+1000).permutation(1440)
         for size in args.sizes:
@@ -118,10 +125,15 @@ def main():
                 per = [auc(a,b) for a,b in zip(truth.split(192), score.split(192))]
                 row = dict(seed=seed, size=size, model=mode, parameters=sum(t.numel() for t in model.parameters() if t.requires_grad), best_epoch=best_epoch, val_loss=best, auroc=auc(truth,score), macro_auroc=float(np.mean(per)), accuracy=float(((score>=.5)==truth).float().mean()), seconds=round(time.perf_counter()-start,2))
                 row.update({f'condition_{i+1}':v for i,v in enumerate(per)})
+                if isinstance(model, Circuit) and model.weight.requires_grad:
+                    row['parameters'] -= int((model.mask == 0).sum())
                 rows.append(row)
-                print(json.dumps(row), flush=True)
+                print(f"{len(rows)}/{args.seeds*len(args.sizes)*len(MODES)}  {mode}  n={size}  seed={seed}  macro AUROC {row['macro_auroc']:.3f}", flush=True)
                 with (out/'results.csv').open('w', newline='') as f:
                     writer=csv.DictWriter(f, fieldnames=list(row)); writer.writeheader(); writer.writerows(rows)
-    (out/'config.json').write_text(json.dumps({**vars(args), 'device_used':str(device), 'torch':torch.__version__, 'cuda':torch.version.cuda, 'conditions':test, 'dataset_seed':30000}, indent=2))
+    (out/'config.json').write_text(json.dumps({**vars(args), 'hardware':name, 'device_used':str(device), 'torch':torch.__version__, 'cuda':torch.version.cuda, 'conditions':test, 'dataset_seed':30000}, indent=2))
+
+    from report import generate
+    generate(out)
 
 if __name__ == '__main__': main()
