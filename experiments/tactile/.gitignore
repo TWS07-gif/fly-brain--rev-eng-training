@@ -5,3 +5,7 @@ pilot/upstream/
 pilot/spikes*.npy
 pilot/results.csv
 pilot/predictions.npz
+
+smoke-output*/
+pilot/graph.npz
+pilot/Slip-replay.html
