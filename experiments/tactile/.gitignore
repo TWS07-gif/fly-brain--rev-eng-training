@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+study-output*/
+pilot/upstream/
+pilot/spikes*.npy
+pilot/results.csv
+pilot/predictions.npz
