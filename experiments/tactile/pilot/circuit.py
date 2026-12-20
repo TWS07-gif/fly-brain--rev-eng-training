@@ -2,15 +2,18 @@ import sys,json,re,ast
 from pathlib import Path
 import pyarrow.parquet as pq
 import numpy as np
-sys.path.insert(0,'upstream/code')
+root = Path(__file__).resolve().parents[3]
+if not (root/'code/run_pytorch.py').is_file():
+    root = Path('upstream')
+sys.path.insert(0,str(root/'code'))
 from run_pytorch import TorchModel, MODEL_PARAMS, DT
 import torch
 torch.set_num_threads(2)
 def graph():
-    nb=json.loads(Path('upstream/code/paper-phil-drosophila/figures.ipynb').read_text(encoding='utf-8'))
+    nb=json.loads((root/'code/paper-phil-drosophila/figures.ipynb').read_text(encoding='utf-8'))
     src='\n'.join(''.join(c['source']) for c in nb['cells'])
     ids=set(sum([ast.literal_eval(re.search('neu_JON_'+g+r'\s*=\s*(\[[^\]]+\])',src)[1]) for g in ['CE','F','D_m']],[]))
-    table=pq.read_table('upstream/data/2025_Connectivity_783.parquet',columns=['Presynaptic_ID','Postsynaptic_ID','Excitatory x Connectivity'])
+    table=pq.read_table(root/'data/2025_Connectivity_783.parquet',columns=['Presynaptic_ID','Postsynaptic_ID','Excitatory x Connectivity'])
     a,b,w=[c.to_numpy() for c in table.columns]
     from collections import Counter
     mask=np.isin(a,list(ids)) & ~np.isin(b,list(ids)) & (w>0)
