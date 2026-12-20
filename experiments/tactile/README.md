@@ -61,3 +61,7 @@ These scripts automatically select CUDA. Run them in the `pilot` directory. CUDA
 ## Attribution
 
 Derived connectivity and the original spiking simulator come from https://github.com/eonsystemspbc/fly-brain and Shiu et al.'s model. See the upstream repository for provenance and licensing, including the separate MIT licence in its paper-phil-drosophila directory. This package includes the upstream GPL-2.0 licence. The simulator is a spring-and-friction approximation, not a physical measurement.
+
+## Closed-loop virtual gripper
+
+The [closed-loop study](closed-loop/README.md) extends the tactile model to choose grip actions and compares one-step and three-step planning against a GRU and same-mask random control. It found no established advantage in fast recovery with less training. Its saved results and limitations are documented alongside the code.
