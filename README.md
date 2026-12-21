@@ -20,7 +20,7 @@ I wanted to test whether a small circuit taken from a fruit-fly connectome gives
 | 1,440 | 76.2% | 71.4% | 75.1% |
 
 - **A better average isn’t enough.** At the smallest two training sizes the GRU had higher mean fast recovery. The fly model edged ahead at the larger sizes, but the paired intervals included zero against both controls at every size. No model met the preset target of **at least 90% fast recovery and at most 2% damage**.
-- **How the object is held matters, not just whether it drops.** At 100 histories the fly model held more objects intact than the GRU (84.6% vs 78.9%), but it still recovered more slowly by the primary measure and caused damage in 3.0% of episodes vs 2.8%. Those metrics tell different stories.
+- **How the object is held matters, not just whether it drops.** At 100 histories the fly model held more objects intact than the GRU (84.6% vs 78.9%), but fewer episodes met the fast-recovery definition, and it caused damage in 3.0% of episodes vs 2.8%. Those metrics tell different stories.
 - **Planning further ahead didn’t automatically help.** At 100 histories, fast recovery fell for all three models when I switched from one-step to three-step planning on the same fitted models. One possibility is that prediction errors accumulated during the rollout; the experiment doesn’t establish the cause.
 
 [Interactive report](experiments/tactile/closed-loop/results/report.html) · [Summary CSV](experiments/tactile/closed-loop/results/summary.csv) · [Paired differences](experiments/tactile/closed-loop/results/differences.csv) · [Prespecified protocol](experiments/tactile/closed-loop/protocol.txt)
